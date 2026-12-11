@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz: Nährstoffaufnahme im Dünndarm</title>
+  <style>
+    /* Design Tokens & Farbpalette */
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    /* Hauptcontainer */
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 16px 40px;
+    }
+
+    /* Fixierte Kopfleiste mit Punktestand und Timer */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--card);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 0 12px 12px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Bildschirm-Wechsel */
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fade 0.25s ease;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Karten-Layout */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      margin-top: 16px;
+    }
+
+    /* Startbildschirm */
+    .hero {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .hero h1 {
+      font-size: 28px;
+      margin: 0 0 12px;
+    }
+
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto 24px;
+      color: var(--muted);
+    }
+
+    /* Schaltflächen */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn.secondary {
+      background: #f3f4f6;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn.secondary:hover:not(:disabled) {
+      background: #e5e7eb;
+    }
+
+    input {
+      accent-color: var(--primary);
+    }
+
+    /* Aufgaben-Header und Fortschritt */
+    .task-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .task-meta {
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .task-badge {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+    }
+
+    .progress-wrap {
+      background: #e5e7eb;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 16px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .prompt {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
+
+    .statement-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 0 0 16px;
+      font-size: 16px;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 16px;
+    }
+
+    /* Single- und Multiple-Choice-Optionen */
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .option:hover {
+      background: #f9fafb;
+    }
+
+    .option input {
+      margin-top: 3px;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .option.correct {
+      background: var(--success-bg);
+      border-color: var(--success);
+    }
+
+    .option.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    /* Richtig/Falsch-Schaltflächen */
+    .tf-options {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tf-btn {
+      flex: 1;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tf-btn.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .tf-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success);
+    }
+
+    .tf-btn.wrong {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    /* Rückmeldungen, Hinweise und Lösungen */
+    .feedback {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin: 16px 0 8px;
+      font-weight: 700;
+    }
+
+    .feedback.correct {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .feedback.wrong {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .explanation {
+      color: var(--text);
+      margin: 8px 0 16px;
+      line-height: 1.6;
+    }
+
+    .hint-panel {
+      background: var(--warning-bg);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+
+    .hint-panel p {
+      margin: 0;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .solution {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin: 8px 0 16px;
+    }
+
+    .solution-item {
+      display: block;
+      margin: 6px 0;
+      font-weight: 500;
+    }
+
+    /* Auswertungsraster */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .result-feedback {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 16px 0;
+    }
+
+    /* Sperrzustand nach Abschluss einer Aufgabe */
+    .task.locked .option,
+    .task.locked .tf-btn {
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    button:focus-visible,
+    .option input:focus-visible,
+    .tf-btn:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .tf-options {
+        flex-direction: column;
+      }
+
+      .hero h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Fixierte Statusleiste -->
+    <header class="topbar">
+      <div class="brand">Quiz: Nährstoffaufnahme im Dünndarm</div>
+      <div class="stats" aria-label="Aktueller Spielstand">
+        <span id="score">0/100</span>
+        <span id="timer">00:00</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Startbildschirm -->
+      <section id="start-screen" class="screen active">
+        <div class="card hero">
+          <h1>Nährstoffaufnahme im Dünndarm</h1>
+          <p>
+            Überprüfe dein Wissen mit 10 abwechslungsreichen Aufgaben: Single-Choice-, Multiple-Choice-
+            und Richtig/Falsch-Aufgaben. Du erhältst nach jeder Aufgabe sofort Feedback.
+            Der Timer dient nur deiner persönlichen Orientierung und beeinflusst die Punkte nicht.
+          </p>
+          <button class="btn" id="start-btn" type="button">Quiz starten</button>
+        </div>
+      </section>
+
+      <!-- Aufgabenbildschirm -->
+      <section id="quiz-screen" class="screen">
+        <div class="card">
+          <div class="task-header-row">
+            <div class="task-meta" id="task-meta"></div>
+            <span class="task-badge" id="task-type-badge"></span>
+          </div>
+          <div class="progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10" id="progress-container">
+            <div class="progress-bar" id="progress"></div>
+          </div>
+          <div id="task-area"></div>
+          <div id="feedback-area" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Ergebnisbildschirm -->
+      <section id="result-screen" class="screen">
+        <div class="card">
+          <h2>Dein Ergebnis</h2>
+          <div class="result-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="result-score">0 / 100</div>
+              <div class="stat-label">Punkte</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="result-percent">0 %</div>
+              <div class="stat-label">Erfolgsquote</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="result-first">0</div>
+              <div class="stat-label">1. Versuch</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="result-second">0</div>
+              <div class="stat-label">2. Versuch</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="result-wrong">0</div>
+              <div class="stat-label">Nicht gelöst</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="result-time">00:00</div>
+              <div class="stat-label">Zeit</div>
+            </div>
+          </div>
+          <p id="result-feedback" class="result-feedback"></p>
+          <button class="btn" id="restart-btn" type="button">Quiz neu starten</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    /**
+     * Aufgabenkatalog: 10 Aufgaben (Single-Choice, Multiple-Choice, Richtig/Falsch)
+     */
+    const TASKS = [
+      {
+        id: 1,
+        type: 'mc',
+        multiple: false,
+        points: 10,
+        prompt: 'Wie viele Biomembranen müssen Nährstoffmoleküle auf ihrem Weg vom Darmlumen in die Blutbahn überwinden?',
+        options: ['2', '3', '4', '6'],
+        correct: [2],
+        hint: 'Zähle alle einzelnen Membranpassagen nacheinander.',
+        explanation: 'Auf dem Weg vom Darmlumen in die Blutbahn müssen Nährstoffmoleküle vier Biomembranen überwinden: Eintritt in die Dünndarmepithelzelle, Austritt aus dieser Zelle, Eintritt in die Endothelzelle der Blutkapillare und Austritt aus der Endothelzelle in die Blutbahn.'
+      },
+      {
+        id: 2,
+        type: 'mc',
+        multiple: true,
+        points: 10,
+        prompt: 'Welche Aussagen zum Transport von Zuckermolekülen sind korrekt?',
+        options: [
+          'Disaccharide wie Maltose oder Laktose werden auf ihrem Weg vom Darmlumen in die Zelle von Enzymen an der Membran in Monosaccharide gespalten.',
+          'Diese enzymatische Spaltung der Disaccharide erfolgt unter Reaktion mit Wasser.',
+          'Zuckermoleküle durchqueren die Biomembran ohne spezielle Transportproteine.',
+          'Die Aufnahme der Zuckermoleküle in die Dünndarmzelle erfolgt mithilfe von Carriern (erleichterter Transport).',
+          'Zuckermoleküle werden nach der Aufnahme ausschliesslich über die Lymphe abtransportiert.'
+        ],
+        correct: [0, 1, 3],
+        hint: 'Achte auf die Rolle der Membranenzyme (z. B. Maltase, Laktase), die Beteiligung von Wasser sowie die spezifischen Transportproteine (Carrier).',
+        explanation: 'Disaccharide wie Maltose oder Laktose werden durch Membranenzyme unter Reaktion mit Wasser in Monosaccharide gespalten. Anschliessend werden diese mithilfe von Transportmolekülen (Carriern) über einen erleichterten Transport in die Dünndarmepithelzelle aufgenommen.'
+      },
+      {
+        id: 3,
+        type: 'tf',
+        points: 10,
+        prompt: 'Beurteile die folgende Aussage:',
+        statement: 'Di- und Tripeptide werden zuerst in die Dünndarmzelle aufgenommen und erst dann im Zellplasma durch Aminopeptidasen zu einzelnen Aminosäuren abgebaut.',
+        correct: true,
+        hint: 'Vergleiche den Ort der Spaltung bei Proteinen (Di- und Tripeptiden) mit jenem bei Kohlenhydraten (Disacchariden).',
+        explanation: 'Diese Aussage ist richtig. Im Gegensatz zu Disacchariden, die bereits an der Zellmembran gespalten werden, gelangen Di- und Tripeptide mithilfe von Carriern zunächst in die Dünndarmepithelzelle und werden erst im Zellplasma durch Aminopeptidasen in einzelne Aminosäuren zerlegt.'
+      },
+      {
+        id: 4,
+        type: 'mc',
+        multiple: false,
+        points: 10,
+        prompt: 'Welche Kombination ordnet die drei Nährstoffgruppen (Kohlenhydrate, Proteine, Fette) ihren jeweiligen Aufnahmemechanismen korrekt zu?',
+        options: [
+          'Zucker: Spaltung an der Membran und Carrier-Transport | Proteine: Aufnahme als Di-/Tripeptide und Abbau im Zellplasma | Fette: Diffusion aus Mizellen und Abtransport als Lipoproteinpartikel über die Lymphe',
+          'Zucker: Diffusion aus Mizellen | Proteine: Spaltung durch Maltase an der Membran | Fette: Exocytose in Blutkapillaren über Carrier',
+          'Zucker: Aufnahme als Disaccharide ins Zellplasma | Proteine: Freie Diffusion durch die Phospholipidschicht | Fette: Spaltung durch Aminopeptidasen an der Membran',
+          'Zucker: Exocytose in die Lymphe | Proteine: Transport ohne Carrier | Fette: Erleichterter Transport durch Membranenzyme'
+        ],
+        correct: [0],
+        hint: 'Ordne jedem Nährstofftyp sein charakteristisches Merkmal zu: Membranenzyme + Carrier, intrazelluläre Aminopeptidasen sowie Mizellen + Lipoproteinpartikel.',
+        explanation: 'Zuckermoleküle werden an der Membran gespalten und mittels Carriern aufgenommen. Di- und Tripeptide gelangen per Carrier in die Zelle und werden im Zellplasma zu Aminosäuren abgebaut. Fettbausteine diffundieren aus Mizellen durch die Membran und werden als Lipoproteinpartikel per Exocytose in die Lymphe abgegeben.'
+      },
+      {
+        id: 5,
+        type: 'mc',
+        multiple: false,
+        points: 10,
+        prompt: 'Welche Struktur vergrössert die Oberfläche des Dünndarms um das 30-Fache?',
+        options: ['Darmfalten', 'Darmzotten', 'Mikrovilli', 'Dünndarmepithelzellen'],
+        correct: [1],
+        hint: 'Denke über die drei Ebenen der Oberflächenvergrösserung nach. Die jeweiligen Faktoren sind: Faktor 3, Faktor 30 und Faktor 600.',
+        explanation: 'Darmzotten sind unzählige Ausstülpungen auf den Darmfalten, in deren Innerem feine Blut- und Lymphgefässe verlaufen. Sie bewirken eine Oberflächenvergrösserung um das 30-Fache (Darmfalten: Faktor 3; Mikrovilli: Gesamtfaktor 600).'
+      },
+      {
+        id: 6,
+        type: 'tf',
+        points: 10,
+        prompt: 'Beurteile die folgende Aussage:',
+        statement: 'Wäre der Dünndarm wie ein einfacher, glatter Schlauch ohne Oberflächenvergrösserung aufgebaut, würde seine Oberfläche nur etwa 0,4 m² betragen.',
+        correct: true,
+        hint: 'Überdenke die Resorptionsfläche von über 200 m² (etwa so gross wie ein Tennisplatz). Diese ist durch den speziellen Aufbau um den ungefähren Faktor 600 vergrössert.',
+        explanation: 'Diese Aussage ist richtig. Ohne den dreistufigen Aufbau aus Darmfalten, Darmzotten und Mikrovilli betrüge die Oberfläche des Dünndarms lediglich rund 0,4 m². Durch die 600-fache Vergrösserung erreicht sie über 200 m², was ungefähr der Fläche eines Tennisplatzes entspricht.'
+      },
+      {
+        id: 7,
+        type: 'mc',
+        multiple: true,
+        points: 10,
+        prompt: 'Welche Aussagen zum dreistufigen Aufbau der Oberflächenvergrösserung im Dünndarm sind korrekt?',
+        options: [
+          'Darmfalten bilden grosse Erhebungen an der Innenseite des Dünndarms und vergrössern die Oberfläche um den Faktor 3.',
+          'Auf den Darmfalten sitzen unzählige Darmzotten, in deren Innerem feine Blut- und Lymphgefässe verlaufen.',
+          'Auf der dem Darmlumen zugewandten (apikalen) Seite der Darmepithelzellen befinden sich winzige Mikrovilli, welche die gesamte Oberflächenzunahme auf das 600-Fache steigern.',
+          'Die drei Ebenen der Oberflächenvergrösserung sind von mikroskopisch zu makroskopisch: Darmfalten, Darmzotten und Mikrovilli.'
+        ],
+        correct: [0, 1, 2],
+        hint: 'Betrachte die genaue Lage der Mikrovilli an der Zelle, Vorkommen von Gefässen in den Zotten und überdenke die Begriffe makro- und mikroskopisch.',
+        explanation: 'Die Oberflächenvergrösserung erfolgt über Darmfalten (Faktor 3), Darmzotten (Faktor 30) und Mikrovilli auf der apikalen Seite der Darmepithelzellen (Gesamtfaktor 600). In jeder Darmzotte verlaufen Blut- und Lymphgefässe.'
+      },
+      {
+        id: 8,
+        type: 'mc',
+        multiple: true,
+        points: 10,
+        prompt: 'Welche Aussagen zur Aufnahme und zum Weitertransport von Fettmolekülen sind korrekt?',
+        options: [
+          'Mizellen sind Kügelchen aus Gallsäure, Fettsäuren und Monoglyceriden, die sich beim Auftreffen auf die Zellmembran auflösen.',
+          'Die überwiegend unpolaren Fettsäuren, Monoglyceride und kleinen Glycerinmoleküle diffundieren entlang ihres Konzentrationsgradienten durch die Phospholipid-Doppelschicht.',
+          'Langkettige Fettsäuren, Glycerin und Monoglyceride verbinden sich im Zellplasma mit Proteinen zu sogenannten Lipoproteinpartikeln.',
+          'Lipoproteinpartikel werden mittels Exocytose aus der Dünndarmzelle in die Lymphgefässe abgegeben.',
+          'Fettmoleküle werden an der Zellmembran durch die Enzyme Maltase und Laktase gespalten.'
+        ],
+        correct: [0, 1, 2, 3],
+        hint: 'Berücksichtige die Polarität der Fettbausteine im Vergleich zur Phospholipidmembran sowie die Bildung von Lipoproteinpartikeln und deren Abgabe über Exocytose.',
+        explanation: 'Mizellen transportieren Fettsäuren und Monoglyceride zur Membran. Da diese Bausteine sowie kleines Glycerin überwiegend unpolar sind, können sie durch die ebenfalls überwiegend unpolare Phospholipidmembran diffundieren. Im Zellplasma entstehen daraus mit Proteinen Lipoproteinpartikel, die per Exocytose in die Lymphe gelangen.'
+      },
+      {
+        id: 9,
+        type: 'tf',
+        points: 10,
+        prompt: 'Beurteile die folgende Aussage:',
+        statement: 'Von der Dünndarmzelle aus gelangen die Nährstoffmoleküle ausschliesslich über das Blut weiter zu den Organen des Körpers.',
+        correct: false,
+        hint: 'Überlege, über welches zweite Gefässsystem insbesondere langkettige Fettbausteine (als Lipoproteinpartikel) abtransportiert werden.',
+        explanation: 'Diese Aussage ist falsch. Von der Dünndarmepithelzelle aus gelangen die Nährstoffe entweder über das Blut oder über die Lymphe (insbesondere Lipoproteinpartikel über Exocytose) weiter zu den verschiedenen Organen.'
+      },
+      {
+        id: 10,
+        type: 'mc',
+        multiple: false,
+        points: 10,
+        prompt: 'Was versteht man in der Verdauungsbiologie unter dem Begriff «Resorption»?',
+        options: [
+          'Die mechanische und enzymatische Zerlegung grosser Nahrungsbestandteile in kleine Bausteine im Darmlumen.',
+          'Die Aufnahme der gespaltenen Nährstoffbausteine aus dem Darmlumen in die Dünndarmzellen.',
+          'Den Abbau von Di- und Tripeptiden zu einzelnen Aminosäuren im Blutplasma.',
+          'Die Bildung von Mizellen aus Gallsäure, Fettsäuren und Monoglyceriden in der Leber.'
+        ],
+        correct: [1],
+        hint: 'Unterscheide zwischen der eigentlichen Verdauung (Zerlegung der Nahrung) und dem anschliessenden Übergang der Bausteine in die Darmepithelzellen.',
+        explanation: 'Als Resorption bezeichnet man die Aufnahme der durch die Verdauung zerlegten Nährstoffbausteine aus dem Darmlumen in die Dünndarmepithelzellen. Dieses Prinzip wird im Dünndarm wie auch in der Lunge oder bei Pflanzenwurzeln durch eine starke Oberflächenvergrösserung optimiert.'
+      }
+    ];
+
+    /* Zentraler Anwendungszustand */
+    const state = {
+      index: 0,
+      score: 0,
+      maxScore: TASKS.reduce((sum, task) => sum + task.points, 0),
+      firstCorrect: 0,
+      secondCorrect: 0,
+      wrong: 0,
+      timerStart: 0,
+      timerInterval: null,
+      finalTime: 0,
+      taskState: {}
+    };
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+      $(id).classList.add('active');
+    }
+
+    /* Timer-Steuerung */
+    function startTimer() {
+      state.timerStart = Date.now();
+      updateTimer();
+      state.timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+      if (!state.timerStart) return;
+      const elapsed = Date.now() - state.timerStart;
+      $('timer').textContent = formatTime(elapsed);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      state.finalTime = Date.now() - state.timerStart;
+      $('timer').textContent = formatTime(state.finalTime);
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    /* Aktualisierung von Kopfleiste und Fortschrittsbalken */
+    function updateHeader() {
+      const task = TASKS[state.index];
+      const progressPercent = Math.round(((state.index + 1) / TASKS.length) * 100);
+
+      $('score').textContent = `${state.score}/${state.maxScore}`;
+      $('progress').style.width = `${progressPercent}%`;
+      $('progress-container').setAttribute('aria-valuenow', String(progressPercent));
+      $('task-meta').textContent = `Aufgabe ${state.index + 1} von ${TASKS.length}`;
+
+      if (task) {
+        let typeLabel = 'Richtig / Falsch';
+        if (task.type === 'mc') {
+          typeLabel = task.multiple ? 'Multiple-Choice (Mehrfachauswahl)' : 'Single-Choice (Einfachauswahl)';
+        }
+        $('task-type-badge').textContent = typeLabel;
+      }
+    }
+
+    function startQuiz() {
+      state.index = 0;
+      state.score = 0;
+      state.firstCorrect = 0;
+      state.secondCorrect = 0;
+      state.wrong = 0;
+      state.taskState = {};
+      state.finalTime = 0;
+
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+
+      showScreen('quiz-screen');
+      startTimer();
+      renderTask();
+    }
+
+    function renderTask() {
+      const task = TASKS[state.index];
+      state.taskState[task.id] = {
+        attempt: 1,
+        scored: false,
+        ui: {}
+      };
+
+      updateHeader();
+      const area = $('task-area');
+      area.innerHTML = '';
+      $('feedback-area').innerHTML = '';
+
+      if (task.type === 'mc') {
+        renderMC(task, area);
+      } else if (task.type === 'tf') {
+        renderTF(task, area);
+      }
+    }
+
+    /* Auswertung und Punktevergabe (2-Versuche-System) */
+    function evaluate(task, isCorrect) {
+      const ts = state.taskState[task.id];
+      if (ts.scored) return;
+
+      if (isCorrect) {
+        ts.scored = true;
+        let pts;
+        if (ts.attempt === 1) {
+          state.firstCorrect++;
+          pts = task.points;
+        } else {
+          state.secondCorrect++;
+          pts = Math.round(task.points / 2);
+        }
+        state.score += pts;
+        showFeedback(task, true, ts.attempt, pts);
+      } else {
+        if (ts.attempt === 1) {
+          ts.attempt = 2;
+          showFeedback(task, false, 1, 0);
+        } else {
+          ts.scored = true;
+          state.wrong++;
+          showFeedback(task, false, 2, 0);
+        }
+      }
+
+      updateHeader();
+    }
+
+    /* Feedback- und Hinweisdarstellung */
+    function showFeedback(task, correct, attempt, pts) {
+      const fb = $('feedback-area');
+      fb.innerHTML = '';
+
+      if (correct) {
+        const div = document.createElement('div');
+        div.className = 'feedback correct';
+        div.textContent = `Richtig! +${pts} Punkte`;
+
+        const exp = document.createElement('p');
+        exp.className = 'explanation';
+        exp.textContent = task.explanation;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.textContent = state.index < TASKS.length - 1 ? 'Nächste Aufgabe' : 'Auswertung anzeigen';
+        btn.addEventListener('click', nextTask);
+
+        fb.append(div, exp, btn);
+      } else if (attempt === 1) {
+        const div = document.createElement('div');
+        div.className = 'feedback wrong';
+        div.textContent = 'Leider nicht ganz richtig. Du hast noch einen zweiten Versuch (für die halbe Punktzahl).';
+
+        const hintBtn = document.createElement('button');
+        hintBtn.type = 'button';
+        hintBtn.className = 'btn secondary';
+        hintBtn.textContent = 'Fachlichen Hinweis anzeigen';
+
+        const hintPanel = document.createElement('div');
+        hintPanel.className = 'hint-panel hidden';
+        const p = document.createElement('p');
+        p.textContent = task.hint;
+        hintPanel.append(p);
+
+        hintBtn.addEventListener('click', () => {
+          const isHidden = hintPanel.classList.toggle('hidden');
+          hintBtn.textContent = isHidden ? 'Fachlichen Hinweis anzeigen' : 'Fachlichen Hinweis ausblenden';
+        });
+
+        fb.append(div, hintBtn, hintPanel);
+      } else {
+        const div = document.createElement('div');
+        div.className = 'feedback wrong';
+        div.textContent = 'Leider nicht gelöst. Die richtige Lösung lautet:';
+
+        const sol = document.createElement('div');
+        sol.className = 'solution';
+        sol.innerHTML = getSolutionHTML(task);
+
+        const exp = document.createElement('p');
+        exp.className = 'explanation';
+        exp.textContent = task.explanation;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.textContent = state.index < TASKS.length - 1 ? 'Nächste Aufgabe' : 'Auswertung anzeigen';
+        btn.addEventListener('click', nextTask);
+
+        fb.append(div, sol, exp, btn);
+      }
+    }
+
+    function getSolutionHTML(task) {
+      if (task.type === 'mc') {
+        return task.correct
+          .map(i => `<span class="solution-item">✓ ${escapeHTML(task.options[i])}</span>`)
+          .join('');
+      }
+      if (task.type === 'tf') {
+        return `<span class="solution-item">✓ ${task.correct ? 'Richtig' : 'Falsch'}</span>`;
+      }
+      return '';
+    }
+
+    function nextTask() {
+      if (state.index < TASKS.length - 1) {
+        state.index++;
+        renderTask();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      const percent = state.maxScore ? Math.round((state.score / state.maxScore) * 100) : 0;
+
+      $('result-score').textContent = `${state.score} / ${state.maxScore}`;
+      $('result-percent').textContent = `${percent} %`;
+      $('result-first').textContent = state.firstCorrect;
+      $('result-second').textContent = state.secondCorrect;
+      $('result-wrong').textContent = state.wrong;
+      $('result-time').textContent = formatTime(state.finalTime);
+      $('result-feedback').textContent = getFeedback(percent / 100);
+
+      showScreen('result-screen');
+    }
+
+    function getFeedback(percent) {
+      if (percent >= 0.9) return 'Ausgezeichnet! Du beherrschst die Vorgänge der Resorption im Dünndarm souverän.';
+      if (percent >= 0.75) return 'Sehr gut! Du hast die wichtigsten Mechanismen der Nährstoffaufnahme sicher verstanden.';
+      if (percent >= 0.5) return 'Gut! Du verfügst bereits über eine solide Grundlage.';
+      if (percent >= 0.25) return 'Gute Basis! Wiederhole die Transportwege und die Ebenen der Oberflächenvergrösserung noch einmal gezielt.';
+      return 'Guter Start! Gehe die Grundlagen zu den Biomembranen, Nährstoffbausteinen und Darmzotten nochmals Schritt für Schritt durch.';
+    }
+
+    /* Darstellung Single-Choice / Multiple-Choice */
+    function renderMC(task, area) {
+      const ts = state.taskState[task.id];
+      ts.ui = { selected: new Set() };
+
+      const wrap = document.createElement('div');
+      wrap.className = 'task';
+
+      const prompt = document.createElement('p');
+      prompt.className = 'prompt';
+      prompt.textContent = task.prompt;
+      wrap.append(prompt);
+
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = task.multiple
+        ? 'Mehrfachauswahl: Wähle alle zutreffenden Aussagen aus.'
+        : 'Einfachauswahl: Wähle genau eine zutreffende Antwort aus.';
+      wrap.append(note);
+
+      const field = document.createElement('div');
+      field.className = 'options';
+
+      task.options.forEach((opt, i) => {
+        const label = document.createElement('label');
+        label.className = 'option';
+        label.dataset.index = i;
+
+        const input = document.createElement('input');
+        input.type = task.multiple ? 'checkbox' : 'radio';
+        if (!task.multiple) input.name = `mc-${task.id}`;
+        input.value = i;
+
+        input.addEventListener('change', () => {
+          if (ts.scored) return;
+
+          if (!task.multiple) {
+            ts.ui.selected = new Set([i]);
+          } else if (input.checked) {
+            ts.ui.selected.add(i);
+          } else {
+            ts.ui.selected.delete(i);
+          }
+
+          const btn = $('mc-confirm');
+          if (btn) btn.disabled = ts.ui.selected.size === 0;
+        });
+
+        const span = document.createElement('span');
+        span.textContent = opt;
+
+        label.append(input, span);
+        field.append(label);
+      });
+
+      const confirm = document.createElement('button');
+      confirm.type = 'button';
+      confirm.className = 'btn';
+      confirm.id = 'mc-confirm';
+      confirm.textContent = 'Antwort bestätigen';
+      confirm.disabled = true;
+
+      confirm.addEventListener('click', () => {
+        if (ts.scored) return;
+
+        const selected = ts.ui.selected;
+        const correctSet = new Set(task.correct);
+        const isCorrect = selected.size === correctSet.size && [...selected].every(idx => correctSet.has(idx));
+        const final = isCorrect || ts.attempt === 2;
+
+        highlightMC(area, selected, correctSet, final, isCorrect);
+        evaluate(task, isCorrect);
+      });
+
+      wrap.append(field, confirm);
+      area.append(wrap);
+    }
+
+    function highlightMC(area, selected, correctSet, final, isCorrect) {
+      const reveal = isCorrect || final;
+
+      area.querySelectorAll('.option').forEach(label => {
+        label.classList.remove('correct', 'wrong');
+
+        if (reveal) {
+          const idx = Number(label.dataset.index);
+          if (correctSet.has(idx)) label.classList.add('correct');
+          else if (selected.has(idx)) label.classList.add('wrong');
+        }
+      });
+
+      if (final) {
+        area.querySelectorAll('.option input').forEach(input => input.disabled = true);
+        const btn = $('mc-confirm');
+        if (btn) btn.disabled = true;
+
+        const taskWrap = area.querySelector('.task');
+        if (taskWrap) taskWrap.classList.add('locked');
+      }
+    }
+
+    /* Darstellung Richtig / Falsch */
+    function renderTF(task, area) {
+      const ts = state.taskState[task.id];
+      ts.ui = { selected: null };
+
+      const wrap = document.createElement('div');
+      wrap.className = 'task';
+
+      const prompt = document.createElement('p');
+      prompt.className = 'prompt';
+      prompt.textContent = task.prompt;
+
+      const statement = document.createElement('div');
+      statement.className = 'statement-box';
+      statement.textContent = task.statement;
+
+      const options = document.createElement('div');
+      options.className = 'tf-options';
+
+      [true, false].forEach(val => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tf-btn';
+        btn.dataset.value = val;
+        btn.textContent = val ? 'Richtig' : 'Falsch';
+
+        btn.addEventListener('click', () => {
+          if (ts.scored) return;
+          ts.ui.selected = val;
+          updateTFButtons(task, area);
+        });
+
+        options.append(btn);
+      });
+
+      const confirm = document.createElement('button');
+      confirm.type = 'button';
+      confirm.className = 'btn';
+      confirm.id = 'tf-confirm';
+      confirm.textContent = 'Antwort bestätigen';
+      confirm.disabled = true;
+
+      confirm.addEventListener('click', () => {
+        if (ts.scored || ts.ui.selected === null) return;
+
+        const isCorrect = ts.ui.selected === task.correct;
+        const final = isCorrect || ts.attempt === 2;
+
+        highlightTF(area, ts.ui.selected, task.correct, final, isCorrect);
+        evaluate(task, isCorrect);
+      });
+
+      wrap.append(prompt, statement, options, confirm);
+      area.append(wrap);
+      updateTFButtons(task, area);
+    }
+
+    function updateTFButtons(task, area) {
+      const ts = state.taskState[task.id];
+
+      area.querySelectorAll('.tf-btn').forEach(btn => {
+        const val = btn.dataset.value === 'true';
+        btn.classList.toggle('selected', ts.ui.selected === val);
+      });
+
+      const confirm = $('tf-confirm');
+      if (confirm) confirm.disabled = ts.ui.selected === null;
+    }
+
+    function highlightTF(area, selected, correct, final, isCorrect) {
+      const reveal = isCorrect || final;
+
+      area.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.classList.remove('correct', 'wrong');
+
+        if (reveal) {
+          const val = btn.dataset.value === 'true';
+          if (val === correct) btn.classList.add('correct');
+          else if (val === selected) btn.classList.add('wrong');
+        }
+      });
+
+      if (final) {
+        area.querySelectorAll('.tf-btn').forEach(btn => btn.disabled = true);
+        const confirm = $('tf-confirm');
+        if (confirm) confirm.disabled = true;
+
+        const taskWrap = area.querySelector('.task');
+        if (taskWrap) taskWrap.classList.add('locked');
+      }
+    }
+
+    /* Event-Listener für Start und Neustart */
+    $('start-btn').addEventListener('click', startQuiz);
+    $('restart-btn').addEventListener('click', startQuiz);
+  </script>
+</body>
+</html>
